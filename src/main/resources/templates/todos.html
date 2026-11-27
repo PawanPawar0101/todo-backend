@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Task Workspace</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 32px 16px;
+            background: #f8fafc;
+            color: #0f172a;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        }
+        .container {
+            max-width: 820px;
+            margin: 0 auto;
+        }
+        h1 {
+            margin: 0 0 18px;
+            font-size: 28px;
+        }
+        .panel {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 18px;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        }
+        .create-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 10px;
+        }
+        input, select {
+            padding: 9px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 14px;
+            background: #ffffff;
+        }
+        .btn {
+            padding: 7px 12px;
+            border-radius: 7px;
+            border: 1px solid transparent;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: transform 120ms ease, opacity 150ms ease, background-color 150ms ease;
+        }
+        .btn:active { transform: scale(0.97); }
+        .btn-primary { background: #4f46e5; color: #ffffff; padding: 9px 16px; font-size: 13px; }
+        .btn-complete { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+        .btn-trash { background: #fffbeb; color: #92400e; border-color: #fcd34d; width: 100%; justify-content: flex-start; }
+        .btn-delete { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+        .btn-restore { background: #eef2ff; color: #3730a3; border-color: #c7d2fe; }
+        .btn-permanent { background: #dc2626; color: #ffffff; }
+
+        .tabs-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .tabs {
+            display: inline-flex;
+            gap: 6px;
+            background: #e2e8f0;
+            padding: 4px;
+            border-radius: 10px;
+        }
+        .tab-link {
+            padding: 7px 14px;
+            border-radius: 7px;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+            color: #475569;
+        }
+        .tab-link.active {
+            background: #ffffff;
+            color: #0f172a;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+        }
+
+        .bulk-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            background: #eef2ff;
+            border: 1px solid #c7d2fe;
+            border-radius: 10px;
+            padding: 10px 14px;
+            margin-bottom: 14px;
+        }
+
+        .todo-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .todo-card {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 14px 16px;
+            animation: fadeIn 180ms ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .todo-left {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+        .todo-title {
+            font-weight: 600;
+            font-size: 15px;
+        }
+        .completed-text {
+            text-decoration: line-through;
+            color: #64748b;
+        }
+        .badge {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 9px;
+            border-radius: 999px;
+        }
+        .prio-HIGH { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
+        .prio-MEDIUM { background: #fef3c7; color: #b45309; border: 1px solid #fcd34d; }
+        .prio-LOW { background: #e0e7ff; color: #3730a3; border: 1px solid #a5b4fc; }
+        .badge-done { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+
+        .todo-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            position: relative;
+        }
+        .inline-form {
+            display: inline;
+            margin: 0;
+        }
+        .delete-menu {
+            display: none;
+            position: absolute;
+            right: 0;
+            top: calc(100% + 6px);
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 8px;
+            min-width: 150px;
+            box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+            z-index: 25;
+        }
+        .delete-menu.open {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .menu-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: #64748b;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Task Workspace</h1>
+
+    <!-- Create Form -->
+    <form th:action="@{/todos}" method="post" class="panel">
+        <div class="create-grid">
+            <input type="text" name="title" placeholder="Task title" required />
+            <input type="text" name="description" placeholder="Description (optional)" />
+            <select name="priority">
+                <option value="LOW">LOW</option>
+                <option value="MEDIUM" selected>MEDIUM</option>
+                <option value="HIGH">HIGH</option>
+            </select>
+            <input type="datetime-local" name="deadline" />
+        </div>
+        <div style="display: flex; justify-content: flex-end; margin-top: 12px;">
+            <button type="submit" class="btn btn-primary">+ Add Todo</button>
+        </div>
+    </form>
+
+    <!-- View Tabs & Select All -->
+    <div class="tabs-row">
+        <div class="tabs">
+            <a th:href="@{/todos(tab='active')}"
+               th:classappend="${activeTab == 'active'} ? 'active'"
+               class="tab-link"
+               th:text="'Active (' + ${activeCount} + ')'">Active (0)</a>
+
+            <a th:href="@{/todos(tab='trashed')}"
+               th:classappend="${activeTab == 'trashed'} ? 'active'"
+               class="tab-link"
+               th:text="'Trashed (' + ${trashedCount} + ')'">Trashed (0)</a>
+
+            <a th:href="@{/todos(tab='deleted')}"
+               th:classappend="${activeTab == 'deleted'} ? 'active'"
+               class="tab-link"
+               th:text="'Deleted (' + ${deletedCount} + ')'">Deleted (0)</a>
+        </div>
+
+        <label th:if="${!#lists.isEmpty(todos)}" style="font-size: 13px; color: #334155; cursor: pointer;">
+            <input type="checkbox" id="selectAllBox" onchange="toggleAll(this)" />
+            Select all
+        </label>
+    </div>
+
+    <!-- Bulk Form wrapping Checkboxes & Task Cards -->
+    <form id="bulkForm" th:action="@{/todos/bulk}" method="post">
+        <input type="hidden" name="tab" th:value="${activeTab}" />
+
+        <div class="bulk-bar">
+            <span style="font-size: 13px; font-weight: 600; color: #312e81;">
+                Bulk actions for checked tasks:
+            </span>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button th:if="${activeTab == 'active'}" type="submit" name="action" value="complete" class="btn btn-complete">Complete</button>
+                <button th:if="${activeTab == 'active'}" type="submit" name="action" value="trash" class="btn btn-trash" style="width: auto;">Trash</button>
+                <button th:if="${activeTab == 'active' or activeTab == 'trashed'}" type="submit" name="action" value="delete" class="btn btn-delete">Delete</button>
+                <button th:if="${activeTab == 'trashed' or activeTab == 'deleted'}" type="submit" name="action" value="restore" class="btn btn-restore">Restore</button>
+                <button th:if="${activeTab == 'deleted'}" type="submit" name="action" value="permanent" class="btn btn-permanent">Permanent Delete</button>
+            </div>
+        </div>
+
+        <div th:if="${#lists.isEmpty(todos)}" class="panel" style="text-align: center; color: #64748b;">
+            No tasks in <strong th:text="${activeTab}">active</strong> view.
+        </div>
+
+        <div class="todo-list">
+            <div th:each="todo : ${todos}" class="todo-card">
+                <div class="todo-left">
+                    <input type="checkbox"
+                           name="ids"
+                           th:value="${todo.id}"
+                           class="row-checkbox"
+                           style="margin-top: 3px; cursor: pointer;" />
+                    <div>
+                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <span th:text="${todo.title}"
+                                  th:classappend="${todo.completed} ? 'completed-text'"
+                                  class="todo-title">Title</span>
+
+                            <span th:text="${todo.priority}"
+                                  th:classappend="'prio-' + ${todo.priority}"
+                                  class="badge">MEDIUM</span>
+
+                            <span th:if="${todo.completed}" class="badge badge-done">Completed</span>
+                        </div>
+
+                        <div th:if="${todo.description != null and !#strings.isEmpty(todo.description)}"
+                             th:text="${todo.description}"
+                             style="font-size: 13px; color: #475569; margin-top: 4px;">
+                            Description
+                        </div>
+
+                        <div th:if="${todo.deadline != null}"
+                             th:text="'Deadline: ' + ${#temporals.format(todo.deadline, 'dd MMM yyyy, HH:mm')}"
+                             style="font-size: 12px; color: #64748b; margin-top: 4px;">
+                            Deadline
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Individual Action Buttons (outside bulkForm via `form` attribute) -->
+                <div class="todo-actions">
+                    <!-- Active Tab Actions -->
+                    <button th:if="${activeTab == 'active' and !todo.completed}"
+                            type="submit"
+                            th:form="'complete-form-' + ${todo.id}"
+                            class="btn btn-complete">
+                        Complete
+                    </button>
+
+                    <button th:if="${activeTab == 'active'}"
+                            type="button"
+                            class="btn btn-delete"
+                            th:onclick="'toggleDeleteMenu(' + ${todo.id} + ')'">
+                        Delete
+                    </button>
+
+                    <div th:if="${activeTab == 'active'}"
+                         th:id="'delete-menu-' + ${todo.id}"
+                         class="delete-menu">
+                        <span class="menu-label">Choose option:</span>
+                        <button type="submit"
+                                th:form="'trash-form-' + ${todo.id}"
+                                class="btn btn-trash">
+                            Trash (Recoverable)
+                        </button>
+                        <button type="submit"
+                                th:form="'delete-form-' + ${todo.id}"
+                                class="btn btn-delete"
+                                style="width: 100%; justify-content: flex-start;">
+                            Delete (Move to Deleted)
+                        </button>
+                    </div>
+
+                    <!-- Trashed Tab Actions -->
+                    <button th:if="${activeTab == 'trashed'}"
+                            type="submit"
+                            th:form="'restore-form-' + ${todo.id}"
+                            class="btn btn-restore">
+                        Restore
+                    </button>
+                    <button th:if="${activeTab == 'trashed'}"
+                            type="submit"
+                            th:form="'delete-form-' + ${todo.id}"
+                            class="btn btn-delete">
+                        Delete
+                    </button>
+
+                    <!-- Deleted Tab Actions -->
+                    <button th:if="${activeTab == 'deleted'}"
+                            type="submit"
+                            th:form="'restore-form-' + ${todo.id}"
+                            class="btn btn-restore">
+                        Restore
+                    </button>
+                    <button th:if="${activeTab == 'deleted'}"
+                            type="submit"
+                            th:form="'permanent-form-' + ${todo.id}"
+                            class="btn btn-permanent">
+                        Permanent Delete
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    <!-- Hidden Individual Action Forms Referenced by `form` Attribute -->
+    <div th:each="todo : ${todos}" style="display: none;">
+        <form th:id="'complete-form-' + ${todo.id}" th:action="@{/todos/{id}/complete(id=${todo.id}, tab=${activeTab})}" method="post"></form>
+        <form th:id="'trash-form-' + ${todo.id}" th:action="@{/todos/{id}/trash(id=${todo.id}, tab=${activeTab})}" method="post"></form>
+        <form th:id="'delete-form-' + ${todo.id}" th:action="@{/todos/{id}/delete(id=${todo.id}, tab=${activeTab})}" method="post"></form>
+        <form th:id="'restore-form-' + ${todo.id}" th:action="@{/todos/{id}/restore(id=${todo.id}, tab=${activeTab})}" method="post"></form>
+        <form th:id="'permanent-form-' + ${todo.id}" th:action="@{/todos/{id}/permanent(id=${todo.id}, tab=${activeTab})}" method="post"></form>
+    </div>
+</div>
+
+<script>
+    function toggleDeleteMenu(id) {
+        const target = document.getElementById("delete-menu-" + id);
+        document.querySelectorAll(".delete-menu").forEach((el) => {
+            if (el !== target) el.classList.remove("open");
+        });
+        if (target) target.classList.toggle("open");
+    }
+
+    function toggleAll(masterCheckbox) {
+        document.querySelectorAll(".row-checkbox").forEach((cb) => {
+            cb.checked = masterCheckbox.checked;
+        });
+    }
+
+    document.addEventListener("click", (e) => {
+        if (!e.target.closest(".todo-actions")) {
+            document.querySelectorAll(".delete-menu").forEach((el) => el.classList.remove("open"));
+        }
+    });
+</script>
+</body>
+</html>
